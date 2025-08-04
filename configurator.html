@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Building Configurator</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 20px;
+            overflow-y: auto;
+            border-right: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .viewport {
+            flex: 1;
+            position: relative;
+            background: #f0f0f0;
+        }
+
+        h1 {
+            color: #4a5568;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+
+        .section {
+            margin-bottom: 25px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.7);
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .section h3 {
+            color: #2d3748;
+            margin-bottom: 15px;
+            font-size: 16px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 5px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            margin-bottom: 10px;
+            -webkit-appearance: none;
+            height: 6px;
+            border-radius: 3px;
+            background: #e2e8f0;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 40px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            background: white;
+            font-size: 14px;
+            cursor: pointer;
+            transition: border-color 0.3s ease;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .stats {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+        }
+
+        .stats p {
+            margin: 5px 0;
+            font-size: 14px;
+            color: #2d3748;
+        }
+
+        .price {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            text-align: center;
+            padding: 10px;
+            background: rgba(102, 126, 234, 0.1);
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #667eea;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .controls button {
+            display: block;
+            width: 100%;
+            margin-bottom: 10px;
+            padding: 8px 16px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background-color 0.3s ease;
+        }
+
+        .controls button:hover {
+            background: #5a67d8;
+        }
+
+        .controls button:last-child {
+            margin-bottom: 0;
+        }
+
+        #canvas {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>Building Configurator</h1>
+            
+            <div class="section">
+                <h3>Building Type</h3>
+                <div class="control-group">
+                    <label for="buildingType">Select Model:</label>
+                    <select id="buildingType">
+                        <option value="house">Modern House</option>
+                        <option value="barn">Barn</option>
+                        <option value="shed">Garden Shed</option>
+                        <option value="garage">Garage</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Dimensions</h3>
+                <div class="control-group">
+                    <label for="width">Width: <span id="widthValue">20</span> ft</label>
+                    <input type="range" id="width" min="10" max="40" value="20">
+                </div>
+                <div class="control-group">
+                    <label for="height">Height: <span id="heightValue">12</span> ft</label>
+                    <input type="range" id="height" min="8" max="20" value="12">
+                </div>
+                <div class="control-group">
+                    <label for="depth">Depth: <span id="depthValue">25</span> ft</label>
+                    <input type="range" id="depth" min="15" max="50" value="25">
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Materials & Colors</h3>
+                <div class="control-group">
+                    <label for="wallColor">Wall Color:</label>
+                    <input type="color" id="wallColor" value="#8B4513">
+                </div>
+                <div class="control-group">
+                    <label for="roofColor">Roof Color:</label>
+                    <input type="color" id="roofColor" value="#654321">
+                </div>
+                <div class="control-group">
+                    <label for="doorColor">Door Color:</label>
+                    <input type="color" id="doorColor" value="#8B0000">
+                </div>
+                <div class="control-group">
+                    <label for="roofType">Roof Type:</label>
+                    <select id="roofType">
+                        <option value="gable">Gable</option>
+                        <option value="hip">Hip</option>
+                        <option value="flat">Flat</option>
+                        <option value="shed">Shed</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section">
+                <h3>Features</h3>
+                <div class="control-group">
+                    <label for="windows">Windows: <span id="windowsValue">4</span></label>
+                    <input type="range" id="windows" min="0" max="8" value="4">
+                </div>
+                <div class="control-group">
+                    <label for="doors">Doors: <span id="doorsValue">1</span></label>
+                    <input type="range" id="doors" min="1" max="3" value="1">
+                </div>
+            </div>
+
+            <div class="stats">
+                <p><strong>Floor Area:</strong> <span id="floorArea">500</span> sq ft</p>
+                <p><strong>Volume:</strong> <span id="volume">6000</span> cu ft</p>
+                <p><strong>Materials Cost:</strong> $<span id="materialsCost">12,500</span></p>
+            </div>
+
+            <div class="price">
+                Total Price: $<span id="totalPrice">25,000</span>
+            </div>
+        </div>
+
+        <div class="viewport">
+            <div class="loading" id="loading">Loading 3D Scene...</div>
+            <canvas id="canvas"></canvas>
+            
+            <div class="controls">
+                <button onclick="resetCamera()">Reset View</button>
+                <button onclick="toggleWireframe()">Toggle Wireframe</button>
+                <button onclick="exportConfig()">Export Config</button>
+                <button onclick="saveQuote()">Save Quote</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let scene, camera, renderer, controls;
+        let building = {};
+        let currentConfig = {
+            buildingType: 'house',
+            dimensions: { width: 20, height: 12, depth: 25 },
+            colors: { wall: '#8B4513', roof: '#654321', door: '#8B0000' },
+            roofType: 'gable',
+            features: { windows: 4, doors: 1 }
+        };
+
+        // Initialize the 3D scene
+        function init() {
+            // Scene setup
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x87CEEB);
+            scene.fog = new THREE.Fog(0x87CEEB, 50, 200);
+
+            // Camera setup
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(40, 30, 40);
+
+            // Renderer setup
+            const canvas = document.getElementById('canvas');
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(window.innerWidth - 320, window.innerHeight);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Lighting
+            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 50, 25);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 2048;
+            directionalLight.shadow.mapSize.height = 2048;
+            scene.add(directionalLight);
+
+            // Simple orbit controls (manual implementation since OrbitControls isn't available)
+            setupControls();
+
+            // Ground plane
+            const groundGeometry = new THREE.PlaneGeometry(200, 200);
+            const groundMaterial = new THREE.MeshLambertMaterial({ color: 0x90EE90 });
+            const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+            ground.rotation.x = -Math.PI / 2;
+            ground.receiveShadow = true;
+            scene.add(ground);
+
+            // Build initial structure
+            buildStructure();
+
+            // Hide loading
+            document.getElementById('loading').style.display = 'none';
+
+            // Start render loop
+            animate();
+        }
+
+        // Manual camera controls
+        function setupControls() {
+            let isMouseDown = false;
+            let mouseX = 0, mouseY = 0;
+            let targetX = 40, targetY = 30, targetZ = 40;
+
+            const canvas = document.getElementById('canvas');
+
+            canvas.addEventListener('mousedown', (event) => {
+                isMouseDown = true;
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+
+            canvas.addEventListener('mousemove', (event) => {
+                if (!isMouseDown) return;
+
+                const deltaX = event.clientX - mouseX;
+                const deltaY = event.clientY - mouseY;
+
+                // Rotate camera around the building
+                const radius = Math.sqrt(targetX * targetX + targetZ * targetZ);
+                const angle = Math.atan2(targetZ, targetX) + deltaX * 0.01;
+                
+                targetX = Math.cos(angle) * radius;
+                targetZ = Math.sin(angle) * radius;
+                targetY = Math.max(5, targetY - deltaY * 0.1);
+
+                mouseX = event.clientX;
+                mouseY = event.clientY;
+            });
+
+            canvas.addEventListener('mouseup', () => {
+                isMouseDown = false;
+            });
+
+            canvas.addEventListener('wheel', (event) => {
+                const radius = Math.sqrt(targetX * targetX + targetZ * targetZ);
+                const newRadius = Math.max(20, Math.min(100, radius + event.deltaY * 0.01));
+                const angle = Math.atan2(targetZ, targetX);
+                
+                targetX = Math.cos(angle) * newRadius;
+                targetZ = Math.sin(angle) * newRadius;
+            });
+
+            // Smooth camera movement
+            function updateCamera() {
+                camera.position.x += (targetX - camera.position.x) * 0.1;
+                camera.position.y += (targetY - camera.position.y) * 0.1;
+                camera.position.z += (targetZ - camera.position.z) * 0.1;
+                camera.lookAt(0, currentConfig.dimensions.height / 2, 0);
+            }
+
+            // Add to animation loop
+            scene.userData.updateCamera = updateCamera;
+        }
+
+        // Build the 3D structure
+        function buildStructure() {
+            // Clear existing building
+            if (building.group) {
+                scene.remove(building.group);
+            }
+
+            building.group = new THREE.Group();
+            const { width, height, depth } = currentConfig.dimensions;
+
+            // Main structure (walls)
+            const wallGeometry = new THREE.BoxGeometry(width, height, depth);
+            const wallMaterial = new THREE.MeshLambertMaterial({ 
+                color: currentConfig.colors.wall,
+                transparent: true,
+                opacity: 0.9
+            });
+            const walls = new THREE.Mesh(wallGeometry, wallMaterial);
+            walls.position.y = height / 2;
+            walls.castShadow = true;
+            walls.receiveShadow = true;
+            building.group.add(walls);
+
+            // Roof based on type
+            buildRoof();
+
+            // Windows
+            buildWindows();
+
+            // Doors
+            buildDoors();
+
+            scene.add(building.group);
+            updateStats();
+        }
+
+        // Build roof based on selected type
+        function buildRoof() {
+            const { width, height, depth } = currentConfig.dimensions;
+            const roofMaterial = new THREE.MeshLambertMaterial({ color: currentConfig.colors.roof });
+
+            switch (currentConfig.roofType) {
+                case 'gable':
+                    // Triangular gable roof
+                    const roofGeometry = new THREE.ConeGeometry(Math.max(width, depth) * 0.7, 6, 4);
+                    const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+                    roof.position.y = height + 3;
+                    roof.rotation.y = Math.PI / 4;
+                    roof.castShadow = true;
+                    building.group.add(roof);
+                    break;
+                    
+                case 'hip':
+                    // Hip roof with four slopes
+                    const hipGeometry = new THREE.ConeGeometry(Math.max(width, depth) * 0.6, 5, 8);
+                    const hipRoof = new THREE.Mesh(hipGeometry, roofMaterial);
+                    hipRoof.position.y = height + 2.5;
+                    hipRoof.castShadow = true;
+                    building.group.add(hipRoof);
+                    break;
+                    
+                case 'flat':
+                    // Flat roof
+                    const flatGeometry = new THREE.BoxGeometry(width + 2, 1, depth + 2);
+                    const flatRoof = new THREE.Mesh(flatGeometry, roofMaterial);
+                    flatRoof.position.y = height + 0.5;
+                    flatRoof.castShadow = true;
+                    building.group.add(flatRoof);
+                    break;
+                    
+                case 'shed':
+                    // Shed-style sloped roof
+                    const shedGeometry = new THREE.CylinderGeometry(0, Math.max(width, depth) * 0.8, 8, 3);
+                    const shedRoof = new THREE.Mesh(shedGeometry, roofMaterial);
+                    shedRoof.position.y = height + 4;
+                    shedRoof.rotation.z = Math.PI / 6;
+                    shedRoof.castShadow = true;
+                    building.group.add(shedRoof);
+                    break;
+            }
+        }
+
+        // Build windows
+        function buildWindows() {
+            const { width, height, depth } = currentConfig.dimensions;
+            const windowMaterial = new THREE.MeshLambertMaterial({ 
+                color: 0x87CEEB, 
+                transparent: true, 
+                opacity: 0.7 
+            });
+
+            for (let i = 0; i < currentConfig.features.windows; i++) {
+                const windowGeometry = new THREE.BoxGeometry(3, 3, 0.2);
+                const window = new THREE.Mesh(windowGeometry, windowMaterial);
+                
+                // Position windows around the building
+                const angle = (i / currentConfig.features.windows) * Math.PI * 2;
+                const radius = Math.max(width, depth) / 2 + 0.1;
+                
+                window.position.x = Math.cos(angle) * radius;
+                window.position.z = Math.sin(angle) * radius;
+                window.position.y = height * 0.6;
+                
+                building.group.add(window);
+            }
+        }
+
+        // Build doors
+        function buildDoors() {
+            const { width, height, depth } = currentConfig.dimensions;
+            const doorMaterial = new THREE.MeshLambertMaterial({ color: currentConfig.colors.door });
+
+            for (let i = 0; i < currentConfig.features.doors; i++) {
+                const doorGeometry = new THREE.BoxGeometry(2.5, 6, 0.3);
+                const door = new THREE.Mesh(doorGeometry, doorMaterial);
+                
+                // Position main door at front, additional doors on sides
+                if (i === 0) {
+                    door.position.z = depth / 2 + 0.15;
+                    door.position.y = 3;
+                } else {
+                    const side = i % 2 === 1 ? width / 2 + 0.15 : -width / 2 - 0.15;
+                    door.position.x = side;
+                    door.position.y = 3;
+                    door.rotation.y = Math.PI / 2;
+                }
+                
+                door.castShadow = true;
+                building.group.add(door);
+            }
+        }
+
+        // Update statistics and pricing
+        function updateStats() {
+            const { width, height, depth } = currentConfig.dimensions;
+            const floorArea = width * depth;
+            const volume = width * height * depth;
+            
+            // Simple pricing calculation
+            const baseCost = floorArea * 25; // $25 per sq ft
+            const materialsCost = baseCost * 0.5;
+            const windowCost = currentConfig.features.windows * 500;
+            const doorCost = currentConfig.features.doors * 800;
+            const roofMultiplier = { gable: 1.0, hip: 1.2, flat: 0.8, shed: 0.9 };
+            const roofCost = baseCost * 0.3 * roofMultiplier[currentConfig.roofType];
+            
+            const totalPrice = Math.round(baseCost + windowCost + doorCost + roofCost);
+
+            document.getElementById('floorArea').textContent = Math.round(floorArea);
+            document.getElementById('volume').textContent = Math.round(volume);
+            document.getElementById('materialsCost').textContent = Math.round(materialsCost).toLocaleString();
+            document.getElementById('totalPrice').textContent = totalPrice.toLocaleString();
+        }
+
+        // Animation loop
+        function animate() {
+            requestAnimationFrame(animate);
+            
+            if (scene.userData.updateCamera) {
+                scene.userData.updateCamera();
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        // Event listeners for controls
+        document.addEventListener('DOMContentLoaded', () => {
+            // Building type change
+            document.getElementById('buildingType').addEventListener('change', (e) => {
+                currentConfig.buildingType = e.target.value;
+                // In a real app, this would load different base models
+                buildStructure();
+            });
+
+            // Dimension controls
+            ['width', 'height', 'depth'].forEach(dim => {
+                const slider = document.getElementById(dim);
+                const valueSpan = document.getElementById(dim + 'Value');
+                
+                slider.addEventListener('input', (e) => {
+                    const value = parseInt(e.target.value);
+                    currentConfig.dimensions[dim] = value;
+                    valueSpan.textContent = value;
+                    buildStructure();
+                });
+            });
+
+            // Color controls
+            ['wallColor', 'roofColor', 'doorColor'].forEach(colorType => {
+                document.getElementById(colorType).addEventListener('change', (e) => {
+                    const colorKey = colorType.replace('Color', '');
+                    currentConfig.colors[colorKey] = e.target.value;
+                    buildStructure();
+                });
+            });
+
+            // Roof type
+            document.getElementById('roofType').addEventListener('change', (e) => {
+                currentConfig.roofType = e.target.value;
+                buildStructure();
+            });
+
+            // Feature controls
+            ['windows', 'doors'].forEach(feature => {
+                const slider = document.getElementById(feature);
+                const valueSpan = document.getElementById(feature + 'Value');
+                
+                slider.addEventListener('input', (e) => {
+                    const value = parseInt(e.target.value);
+                    currentConfig.features[feature] = value;
+                    valueSpan.textContent = value;
+                    buildStructure();
+                });
+            });
+
+            // Initialize the 3D scene
+            init();
+        });
+
+        // Control functions
+        function resetCamera() {
+            camera.position.set(40, 30, 40);
+            camera.lookAt(0, currentConfig.dimensions.height / 2, 0);
+        }
+
+        function toggleWireframe() {
+            if (building.group) {
+                building.group.traverse((child) => {
+                    if (child.material) {
+                        child.material.wireframe = !child.material.wireframe;
+                    }
+                });
+            }
+        }
+
+        function exportConfig() {
+            const config = {
+                ...currentConfig,
+                timestamp: new Date().toISOString(),
+                stats: {
+                    floorArea: currentConfig.dimensions.width * currentConfig.dimensions.depth,
+                    volume: currentConfig.dimensions.width * currentConfig.dimensions.height * currentConfig.dimensions.depth
+                }
+            };
+            
+            const dataStr = JSON.stringify(config, null, 2);
+            const dataBlob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(dataBlob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `building-config-${Date.now()}.json`;
+            link.click();
+        }
+
+        function saveQuote() {
+            // In a real application, this would save to Firebase/database
+            const quote = {
+                id: Date.now(),
+                config: currentConfig,
+                price: document.getElementById('totalPrice').textContent,
+                timestamp: new Date().toISOString()
+            };
+            
+            // Store in memory for demo purposes
+            if (!window.savedQuotes) window.savedQuotes = [];
+            window.savedQuotes.push(quote);
+            
+            alert(`Quote saved! Quote ID: ${quote.id}\nTotal quotes saved: ${window.savedQuotes.length}`);
+        }
+
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            if (camera && renderer) {
+                const width = window.innerWidth - 320;
+                const height = window.innerHeight;
+                
+                camera.aspect = width / height;
+                camera.updateProjectionMatrix();
+                renderer.setSize(width, height);
+            }
+        });
+    </script>
+</body>
+</html>
